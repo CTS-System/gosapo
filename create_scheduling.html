@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>GOSAPO - 新規日程調整作成</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; margin: 0; }
+    .header { background: #fff; border-bottom: 1px solid #ddd; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: bold; font-size: 1.2rem; color: #007bff; }
+    .user-info { color: #666; font-size: 0.95rem; }
+    .sidebar { position: fixed; top: 60px; left: 0; width: 220px; height: calc(100vh - 60px); background: #fff; border-right: 1px solid #ddd; overflow-y: auto; }
+    .sidebar ul { list-style: none; padding: 0; margin: 0; }
+    .sidebar li { padding: 0.9rem 1.2rem; border-bottom: 1px solid #eee; cursor: pointer; transition: background 0.2s; }
+    .sidebar li:hover { background: #f0f4fa; }
+    .sidebar li.active { background: #007bff; color: #fff; font-weight: bold; }
+    .sidebar li.active:hover { background: #0056b3; }
+    .main { margin-left: 240px; max-width: 1000px; margin: 2rem auto 2rem 260px; padding: 0 2rem; }
+    .page-header { text-align: center; margin-bottom: 2rem; }
+    .page-title { font-size: 1.8rem; font-weight: bold; margin-bottom: 0.5rem; }
+    .page-subtitle { color: #666; font-size: 1rem; }
+    .wizard-container { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .progress-bar-container { margin-bottom: 2rem; }
+    .progress-steps { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .step-item { flex: 1; text-align: center; position: relative; }
+    .step-circle { width: 40px; height: 40px; border-radius: 50%; background: #e9ecef; margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .step-circle.active { background: #007bff; color: #fff; }
+    .step-circle.completed { background: #28a745; color: #fff; }
+    .step-label { font-size: 0.85rem; font-weight: 500; }
+    .step-line { position: absolute; top: 20px; left: 50%; right: -50%; height: 2px; background: #e9ecef; z-index: -1; }
+    .step-line.completed { background: #28a745; }
+    .form-section { display: none; }
+    .form-section.active { display: block; }
+    .section-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 1.5rem; color: #007bff; }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    .form-label.required::after { content: " *"; color: #dc3545; }
+    .form-input, .form-select { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; }
+    .form-help { font-size: 0.85rem; color: #666; margin-top: 0.3rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .project-search { position: relative; }
+    .search-results { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-top: none; border-radius: 0 0 6px 6px; max-height: 200px; overflow-y: auto; z-index: 10; display: none; }
+    .search-results.active { display: block; }
+    .search-item { padding: 0.7rem; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+    .search-item:hover { background: #f8f9fa; }
+    .selected-project { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 6px; padding: 1rem; margin-top: 1rem; }
+    .recipient-list { border: 1px solid #e0e0e0; border-radius: 6px; padding: 1rem; max-height: 300px; overflow-y: auto; }
+    .recipient-item { display: flex; align-items: center; padding: 0.5rem; border-bottom: 1px solid #f0f0f0; }
+    .recipient-item:last-child { border-bottom: none; }
+    .recipient-item input[type="checkbox"] { margin-right: 1rem; }
+    .recipient-info { flex: 1; }
+    .recipient-name { font-weight: 600; }
+    .recipient-email { font-size: 0.85rem; color: #666; }
+    .action-buttons { display: flex; justify-content: space-between; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e0e0e0; }
+    .btn { padding: 0.7rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    .btn-primary { background: #007bff; color: #fff; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-secondary:hover { background: #545b62; }
+    .btn-success { background: #28a745; color: #fff; }
+    .btn-success:hover { background: #218838; }
+    .summary-section { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+    .summary-item { display: grid; grid-template-columns: 150px 1fr; padding: 0.5rem 0; font-size: 0.9rem; }
+    .summary-label { font-weight: 600; color: #666; }
+    .summary-value { color: #333; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">GOSAPO Coach</div>
+    <div class="user-info">CTSスタッフ | ログアウト</div>
+  </div>
+  
+  <div class="sidebar">
+    <ul>
+      <li onclick="location.href='scheduling_list.html'">進行中日程調整一覧</li>
+      <li onclick="location.href='schedule_view.html'">スケジュール</li>
+      <li onclick="location.href='coordination.html'">日程調整管理（旧）</li>
+      <li onclick="location.href='initial_planning.html'">初期計画</li>
+      <li onclick="location.href='individual.html'">個別調整</li>
+    </ul>
+  </div>
+  
+  <div class="main">
+    <div class="page-header">
+      <div class="page-title">新規日程調整の作成</div>
+      <div class="page-subtitle">研修プロジェクトの日程調整を開始します</div>
+    </div>
+
+    <div class="wizard-container">
+      <!-- プログレスバー -->
+      <div class="progress-bar-container">
+        <div class="progress-steps">
+          <div class="step-item">
+            <div class="step-circle active" id="step1-circle">1</div>
+            <div class="step-label">プロジェクト選択</div>
+            <div class="step-line" id="step1-line"></div>
+          </div>
+          <div class="step-item">
+            <div class="step-circle" id="step2-circle">2</div>
+            <div class="step-label">調整タイプ選択</div>
+            <div class="step-line" id="step2-line"></div>
+          </div>
+          <div class="step-item">
+            <div class="step-circle" id="step3-circle">3</div>
+            <div class="step-label">対象者選択</div>
+            <div class="step-line" id="step3-line"></div>
+          </div>
+          <div class="step-item">
+            <div class="step-circle" id="step4-circle">4</div>
+            <div class="step-label">確認・作成</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: プロジェクト選択 -->
+      <div class="form-section active" id="step1">
+        <div class="section-title">Step 1: プロジェクトを選択</div>
+        
+        <div class="form-group project-search">
+          <label class="form-label required">研修プロジェクト</label>
+          <input type="text" class="form-input" placeholder="プロジェクト名または企業名で検索..." 
+                 onfocus="showSearchResults()" oninput="filterProjects(this.value)">
+          <div class="form-help">日程調整を行う研修プロジェクトを選択してください</div>
+          
+          <div class="search-results" id="searchResults">
+            <div class="search-item" onclick="selectProject(this, 'PRJ-2025-001', 'タツタ電線 2025年度英語研修')">
+              <strong>タツタ電線株式会社</strong><br>
+              <span style="font-size: 0.9rem; color: #666;">2025年度 英語研修 (Basic 1) | 40回 | PRJ-2025-001</span>
+            </div>
+            <div class="search-item" onclick="selectProject(this, 'PRJ-2025-002', 'ABC商事 役員向け英語研修')">
+              <strong>ABC商事株式会社</strong><br>
+              <span style="font-size: 0.9rem; color: #666;">役員向け英語研修 | 20回 | PRJ-2025-002</span>
+            </div>
+            <div class="search-item" onclick="selectProject(this, 'PRJ-2025-003', 'XYZ製造 中国語研修')">
+              <strong>XYZ製造株式会社</strong><br>
+              <span style="font-size: 0.9rem; color: #666;">中国語入門コース | 30回 | PRJ-2025-003</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="selected-project" id="selectedProject" style="display: none;">
+          <div style="font-weight: bold; margin-bottom: 0.5rem;">✓ 選択されたプロジェクト</div>
+          <div id="selectedProjectName"></div>
+          <div style="font-size: 0.9rem; color: #666; margin-top: 0.3rem;" id="selectedProjectCode"></div>
+        </div>
+      </div>
+
+      <!-- Step 2: 調整タイプ選択 -->
+      <div class="form-section" id="step2">
+        <div class="section-title">Step 2: 日程調整のタイプを選択</div>
+        
+        <div class="form-group">
+          <label class="form-label required">調整タイプ</label>
+          <select class="form-select" onchange="updateSchedulingTypeHelp(this.value)">
+            <option value="">選択してください</option>
+            <option value="initial">初期日程調整（研修開始前の全体スケジュール策定）</option>
+            <option value="regular">定期的な日程調整（次の数回分のスケジュール調整）</option>
+            <option value="makeup">補講・振替日程調整（個別の調整）</option>
+          </select>
+          <div class="form-help" id="schedulingTypeHelp">日程調整の目的を選択してください</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">対象レッスン数</label>
+          <input type="number" class="form-input" value="10" min="1" placeholder="調整するレッスンの数">
+          <div class="form-help">今回の調整で確定するレッスンの数を入力してください</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">回答期限</label>
+          <input type="datetime-local" class="form-input">
+          <div class="form-help">参加者からの回答期限を設定してください</div>
+        </div>
+      </div>
+
+      <!-- Step 3: 対象者選択 -->
+      <div class="form-section" id="step3">
+        <div class="section-title">Step 3: 日程調整の対象者を選択</div>
+        
+        <div class="form-group">
+          <label class="form-label required">講師</label>
+          <div class="recipient-list">
+            <div class="recipient-item">
+              <input type="checkbox" checked disabled>
+              <div class="recipient-info">
+                <div class="recipient-name">Jeremy McCarver</div>
+                <div class="recipient-email">jeremy.mccarver@example.com</div>
+              </div>
+              <span style="font-size: 0.85rem; color: #28a745;">必須</span>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="form-group">
+          <label class="form-label">受講生（8名）</label>
+          <div style="margin-bottom: 0.5rem;">
+            <label style="font-weight: normal; cursor: pointer;">
+              <input type="checkbox" checked onchange="toggleAllStudents(this)"> 
+              全員を選択
+            </label>
+          </div>
+          <div class="recipient-list">
+            <div class="recipient-item">
+              <input type="checkbox" checked class="student-checkbox">
+              <div class="recipient-info">
+                <div class="recipient-name">津留 春美</div>
+                <div class="recipient-email">tsuru@tatsuta.co.jp | 営業部</div>
+              </div>
+            </div>
+            <div class="recipient-item">
+              <input type="checkbox" checked class="student-checkbox">
+              <div class="recipient-info">
+                <div class="recipient-name">田中太 芳樹</div>
+                <div class="recipient-email">tanakada@tatsuta.co.jp | 技術部</div>
+              </div>
+            </div>
+            <div class="recipient-item">
+              <input type="checkbox" checked class="student-checkbox">
+              <div class="recipient-info">
+                <div class="recipient-name">中尾 美咲</div>
+                <div class="recipient-email">nakao@tatsuta.co.jp | 経理部</div>
+              </div>
+            </div>
+            <div class="recipient-item">
+              <input type="checkbox" checked class="student-checkbox">
+              <div class="recipient-info">
+                <div class="recipient-name">山田 一郎</div>
+                <div class="recipient-email">yamada@tatsuta.co.jp | 製造部</div>
+              </div>
+            </div>
+            <div class="recipient-item">
+              <input type="checkbox" checked class="student-checkbox">
+              <div class="recipient-info">
+                <div class="recipient-name">鈴木 次郎</div>
+                <div class="recipient-email">suzuki@tatsuta.co.jp | 品質管理部</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-help">可用性情報を収集する受講生を選択してください</div>
+        </div>
+      </div>
+
+      <!-- Step 4: 確認・作成 -->
+      <div class="form-section" id="step4">
+        <div class="section-title">Step 4: 内容確認</div>
+        
+        <div class="summary-section">
+          <h3 style="margin-top: 0; margin-bottom: 1rem;">日程調整の内容</h3>
+          
+          <div class="summary-item">
+            <div class="summary-label">プロジェクト:</div>
+            <div class="summary-value">タツタ電線 2025年度英語研修 (PRJ-2025-001)</div>
+          </div>
+          
+          <div class="summary-item">
+            <div class="summary-label">調整タイプ:</div>
+            <div class="summary-value">初期日程調整（研修開始前の全体スケジュール策定）</div>
+          </div>
+          
+          <div class="summary-item">
+            <div class="summary-label">対象レッスン数:</div>
+            <div class="summary-value">10回</div>
+          </div>
+          
+          <div class="summary-item">
+            <div class="summary-label">回答期限:</div>
+            <div class="summary-value">2025年7月10日 23:59</div>
+          </div>
+          
+          <div class="summary-item">
+            <div class="summary-label">対象者:</div>
+            <div class="summary-value">
+              講師: 1名<br>
+              受講生: 5名
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">メッセージ（任意）</label>
+          <textarea class="form-input" rows="4" placeholder="対象者へのメッセージを入力してください（任意）"></textarea>
+          <div class="form-help">日程調整依頼メールに含まれるメッセージです</div>
+        </div>
+
+        <div style="background: #e3f2fd; border: 1px solid #90caf9; border-radius: 6px; padding: 1rem; margin-top: 1rem;">
+          <strong>📧 送信されるもの</strong>
+          <ul style="margin: 0.5rem 0; padding-left: 1.5rem; font-size: 0.9rem;">
+            <li>受講生: 受講可能日時の登録依頼メール</li>
+            <li>講師: 候補日程への可否回答依頼メール（後日送信）</li>
+            <li>全員: システム通知</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ナビゲーションボタン -->
+      <div class="action-buttons">
+        <button class="btn btn-secondary" onclick="previousStep()" id="prevBtn" style="display: none;">← 前へ</button>
+        <div></div>
+        <div>
+          <button class="btn btn-secondary" onclick="saveDraft()" id="draftBtn">下書き保存</button>
+          <button class="btn btn-primary" onclick="nextStep()" id="nextBtn">次へ →</button>
+          <button class="btn btn-success" onclick="createScheduling()" id="createBtn" style="display: none;">日程調整を作成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentStep = 1;
+    const totalSteps = 4;
+
+    function showSearchResults() {
+      document.getElementById('searchResults').classList.add('active');
+    }
+
+    function filterProjects(query) {
+      // 実際には検索ロジックを実装
+      showSearchResults();
+    }
+
+    function selectProject(element, code, name) {
+      document.getElementById('selectedProject').style.display = 'block';
+      document.getElementById('selectedProjectName').textContent = name;
+      document.getElementById('selectedProjectCode').textContent = 'プロジェクトコード: ' + code;
+      document.getElementById('searchResults').classList.remove('active');
+    }
+
+    function updateSchedulingTypeHelp(value) {
+      const helpText = {
+        'initial': '研修開始前に、全期間の大まかなスケジュールを策定します',
+        'regular': '次の数回分のレッスンスケジュールを詳細に調整します',
+        'makeup': '個別のレッスンの補講や振替日程を調整します'
+      };
+      document.getElementById('schedulingTypeHelp').textContent = helpText[value] || '日程調整の目的を選択してください';
+    }
+
+    function toggleAllStudents(checkbox) {
+      document.querySelectorAll('.student-checkbox').forEach(cb => {
+        cb.checked = checkbox.checked;
+      });
+    }
+
+    function nextStep() {
+      if (currentStep < totalSteps) {
+        document.getElementById('step' + currentStep).classList.remove('active');
+        document.getElementById('step' + currentStep + '-circle').classList.remove('active');
+        document.getElementById('step' + currentStep + '-circle').classList.add('completed');
+        document.getElementById('step' + currentStep + '-circle').textContent = '✓';
+        document.getElementById('step' + currentStep + '-line').classList.add('completed');
+        
+        currentStep++;
+        
+        document.getElementById('step' + currentStep).classList.add('active');
+        document.getElementById('step' + currentStep + '-circle').classList.add('active');
+        
+        updateButtons();
+      }
+    }
+
+    function previousStep() {
+      if (currentStep > 1) {
+        document.getElementById('step' + currentStep).classList.remove('active');
+        document.getElementById('step' + currentStep + '-circle').classList.remove('active');
+        
+        currentStep--;
+        
+        document.getElementById('step' + currentStep).classList.add('active');
+        document.getElementById('step' + currentStep + '-circle').classList.remove('completed');
+        document.getElementById('step' + currentStep + '-circle').classList.add('active');
+        document.getElementById('step' + currentStep + '-circle').textContent = currentStep;
+        document.getElementById('step' + currentStep + '-line').classList.remove('completed');
+        
+        updateButtons();
+      }
+    }
+
+    function updateButtons() {
+      document.getElementById('prevBtn').style.display = currentStep > 1 ? 'block' : 'none';
+      document.getElementById('nextBtn').style.display = currentStep < totalSteps ? 'inline-block' : 'none';
+      document.getElementById('createBtn').style.display = currentStep === totalSteps ? 'inline-block' : 'none';
+      document.getElementById('draftBtn').style.display = currentStep < totalSteps ? 'inline-block' : 'none';
+    }
+
+    function saveDraft() {
+      alert('下書きを保存しました。後で続きから作成できます。');
+    }
+
+    function createScheduling() {
+      if (confirm('この内容で日程調整を作成し、対象者に通知を送信しますか？')) {
+        alert('日程調整を作成しました！\n対象者に通知メールを送信しました。');
+        // 実際には日程調整作成APIを呼び出し
+        window.location.href = 'coordination.html';
+      }
+    }
+
+    // 検索結果を外側クリックで閉じる
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.project-search')) {
+        document.getElementById('searchResults').classList.remove('active');
+      }
+    });
+  </script>
+</body>
+</html>
+

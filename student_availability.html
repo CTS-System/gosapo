@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>GOSAPO - 受講可能日時登録</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; margin: 0; }
+    .header { background: #fff; border-bottom: 1px solid #ddd; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: bold; font-size: 1.2rem; color: #007bff; }
+    .user-info { color: #666; font-size: 0.95rem; }
+    .main { max-width: 1000px; margin: 2rem auto; padding: 0 2rem; }
+    .page-header { text-align: center; margin-bottom: 2rem; }
+    .page-title { font-size: 1.8rem; font-weight: bold; margin-bottom: 0.5rem; }
+    .page-subtitle { color: #666; font-size: 1rem; }
+    .section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .section-title { font-size: 1.15rem; font-weight: bold; margin-bottom: 1rem; color: #007bff; border-left: 4px solid #007bff; padding-left: 0.5rem; }
+    .info-box { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+    .info-box-title { font-weight: bold; margin-bottom: 0.5rem; color: #1976d2; }
+    .info-box-content { font-size: 0.9rem; line-height: 1.5; }
+    .training-info { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+    .info-grid { display: grid; grid-template-columns: 150px 1fr; gap: 0.5rem; font-size: 0.9rem; }
+    .info-label { font-weight: 600; color: #666; }
+    .info-value { color: #333; }
+    .weekday-selector { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-bottom: 1.5rem; }
+    .weekday-button { padding: 1rem 0.5rem; border: 2px solid #e0e0e0; border-radius: 6px; background: #fff; cursor: pointer; text-align: center; transition: all 0.2s ease; }
+    .weekday-button:hover { border-color: #007bff; background: #f0f4fa; }
+    .weekday-button.selected { background: #007bff; color: #fff; border-color: #007bff; font-weight: bold; }
+    .weekday-label { font-size: 0.9rem; display: block; }
+    .weekday-name { font-size: 1.1rem; font-weight: bold; display: block; margin-top: 0.2rem; }
+    .time-slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+    .time-slot { padding: 0.7rem; border: 2px solid #e0e0e0; border-radius: 6px; background: #fff; cursor: pointer; text-align: center; font-size: 0.9rem; transition: all 0.2s ease; }
+    .time-slot:hover { border-color: #007bff; background: #f0f4fa; }
+    .time-slot.selected { background: #28a745; color: #fff; border-color: #28a745; font-weight: bold; }
+    .time-slot.preferred { background: #007bff; color: #fff; border-color: #007bff; font-weight: bold; }
+    .preference-selector { margin-bottom: 1rem; }
+    .preference-buttons { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .preference-button { padding: 0.5rem 1rem; border: 2px solid #e0e0e0; border-radius: 6px; background: #fff; cursor: pointer; font-size: 0.9rem; transition: all 0.2s ease; }
+    .preference-button.active { background: #007bff; color: #fff; border-color: #007bff; font-weight: bold; }
+    .legend { display: flex; gap: 1.5rem; margin-bottom: 1rem; font-size: 0.9rem; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; }
+    .legend-color { width: 20px; height: 20px; border-radius: 4px; border: 1px solid #ddd; }
+    .comment-box { margin-top: 1rem; }
+    .comment-box label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    .comment-box textarea { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 6px; resize: vertical; min-height: 100px; font-family: inherit; font-size: 0.9rem; }
+    .unavailable-dates { margin-top: 1rem; }
+    .unavailable-dates label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    .date-input-group { display: flex; gap: 1rem; margin-bottom: 0.5rem; align-items: center; }
+    .date-input-group input[type="date"] { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; }
+    .date-input-group button { padding: 0.5rem 1rem; background: #dc3545; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+    .date-input-group button:hover { background: #c82333; }
+    .add-date-button { padding: 0.5rem 1rem; background: #17a2b8; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; margin-top: 0.5rem; }
+    .add-date-button:hover { background: #138496; }
+    .summary-section { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-top: 1.5rem; }
+    .summary-title { font-weight: bold; margin-bottom: 0.5rem; }
+    .summary-content { font-size: 0.9rem; line-height: 1.5; }
+    .action-buttons { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; }
+    .btn-primary { background: #007bff; color: #fff; border: none; padding: 0.8rem 2rem; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-secondary { background: #6c757d; color: #fff; border: none; padding: 0.8rem 2rem; border-radius: 6px; cursor: pointer; font-size: 1rem; }
+    .btn-secondary:hover { background: #545b62; }
+    .progress-indicator { text-align: center; margin-bottom: 2rem; }
+    .progress-steps { display: flex; justify-content: center; align-items: center; gap: 1rem; }
+    .progress-step { display: flex; flex-direction: column; align-items: center; }
+    .step-circle { width: 35px; height: 35px; border-radius: 50%; background: #e9ecef; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-bottom: 0.3rem; }
+    .step-circle.active { background: #007bff; color: #fff; }
+    .step-circle.completed { background: #28a745; color: #fff; }
+    .step-label { font-size: 0.8rem; text-align: center; }
+    .step-line { width: 50px; height: 2px; background: #e9ecef; }
+    .step-line.completed { background: #28a745; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">GOSAPO 受講生ポータル</div>
+    <div class="user-info">津留 春美 様 | ログアウト</div>
+  </div>
+  
+  <div class="main">
+    <div class="page-header">
+      <div class="page-title">受講可能日時の登録</div>
+      <div class="page-subtitle">研修スケジュール調整のため、ご都合の良い曜日・時間帯をご登録ください</div>
+    </div>
+
+    <!-- 進捗インジケーター -->
+    <div class="progress-indicator">
+      <div class="progress-steps">
+        <div class="progress-step">
+          <div class="step-circle completed">✓</div>
+          <div class="step-label">研修概要確認</div>
+        </div>
+        <div class="step-line completed"></div>
+        <div class="progress-step">
+          <div class="step-circle active">2</div>
+          <div class="step-label">希望日時登録</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="progress-step">
+          <div class="step-circle">3</div>
+          <div class="step-label">確認・送信</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 研修情報 -->
+    <div class="section">
+      <div class="section-title">研修情報</div>
+      <div class="training-info">
+        <div class="info-grid">
+          <div class="info-label">研修名</div>
+          <div class="info-value">2025年度 英語研修 (Basic 1)</div>
+          
+          <div class="info-label">期間</div>
+          <div class="info-value">2025年7月 〜 2026年4月（10ヶ月間）</div>
+          
+          <div class="info-label">総レッスン数</div>
+          <div class="info-value">40回</div>
+          
+          <div class="info-label">1回の時間</div>
+          <div class="info-value">90分</div>
+          
+          <div class="info-label">頻度</div>
+          <div class="info-value">週1回程度</div>
+          
+          <div class="info-label">実施形態</div>
+          <div class="info-value">オンライン・対面併用</div>
+          
+          <div class="info-label">講師</div>
+          <div class="info-value">Jeremy McCarver</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 重要なお知らせ -->
+    <div class="info-box">
+      <div class="info-box-title">📌 登録のポイント</div>
+      <div class="info-box-content">
+        <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+          <li><strong>「特に希望」</strong>の時間帯を2〜3つ選択してください（青色）</li>
+          <li><strong>「参加可能」</strong>な時間帯もできるだけ多く選択してください（緑色）</li>
+          <li>選択肢が多いほど、調整がスムーズに進みます</li>
+          <li>参加が難しい日程がある場合は、下部の「参加困難な日程」欄にご記入ください</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 希望曜日選択 -->
+    <div class="section">
+      <div class="section-title">Step 1: 希望曜日の選択</div>
+      <p style="margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+        受講を希望する曜日を選択してください（複数選択可）
+      </p>
+      <div class="weekday-selector">
+        <div class="weekday-button" onclick="toggleWeekday(this, 'mon')">
+          <span class="weekday-label">月</span>
+          <span class="weekday-name">Monday</span>
+        </div>
+        <div class="weekday-button selected" onclick="toggleWeekday(this, 'tue')">
+          <span class="weekday-label">火</span>
+          <span class="weekday-name">Tuesday</span>
+        </div>
+        <div class="weekday-button selected" onclick="toggleWeekday(this, 'wed')">
+          <span class="weekday-label">水</span>
+          <span class="weekday-name">Wednesday</span>
+        </div>
+        <div class="weekday-button selected" onclick="toggleWeekday(this, 'thu')">
+          <span class="weekday-label">木</span>
+          <span class="weekday-name">Thursday</span>
+        </div>
+        <div class="weekday-button" onclick="toggleWeekday(this, 'fri')">
+          <span class="weekday-label">金</span>
+          <span class="weekday-name">Friday</span>
+        </div>
+        <div class="weekday-button" onclick="toggleWeekday(this, 'sat')">
+          <span class="weekday-label">土</span>
+          <span class="weekday-name">Saturday</span>
+        </div>
+        <div class="weekday-button" onclick="toggleWeekday(this, 'sun')">
+          <span class="weekday-label">日</span>
+          <span class="weekday-name">Sunday</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 希望時間帯選択 -->
+    <div class="section">
+      <div class="section-title">Step 2: 希望時間帯の選択</div>
+      
+      <div class="preference-selector">
+        <p style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #666;">
+          まず、選択モードを選んでください
+        </p>
+        <div class="preference-buttons">
+          <button class="preference-button active" onclick="setPreferenceMode('preferred')">
+            <strong>特に希望する時間帯</strong>（第一希望）
+          </button>
+          <button class="preference-button" onclick="setPreferenceMode('available')">
+            <strong>参加可能な時間帯</strong>（調整可能）
+          </button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background: #007bff;"></div>
+          <span>特に希望する時間帯</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: #28a745;"></div>
+          <span>参加可能な時間帯</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: #fff;"></div>
+          <span>未選択</span>
+        </div>
+      </div>
+
+      <p style="margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+        時間帯をクリックして選択してください
+      </p>
+
+      <div class="time-slot-grid">
+        <div class="time-slot" onclick="toggleTimeSlot(this)">07:00-08:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">08:00-09:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">09:00-10:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">10:00-11:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">11:00-12:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">12:00-13:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">13:00-14:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">14:00-15:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">15:00-16:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">16:00-17:30</div>
+        <div class="time-slot preferred" onclick="toggleTimeSlot(this)">17:00-18:30</div>
+        <div class="time-slot preferred" onclick="toggleTimeSlot(this)">17:30-19:00</div>
+        <div class="time-slot selected" onclick="toggleTimeSlot(this)">18:00-19:30</div>
+        <div class="time-slot selected" onclick="toggleTimeSlot(this)">18:30-20:00</div>
+        <div class="time-slot selected" onclick="toggleTimeSlot(this)">19:00-20:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">19:30-21:00</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">20:00-21:30</div>
+        <div class="time-slot" onclick="toggleTimeSlot(this)">20:30-22:00</div>
+      </div>
+    </div>
+
+    <!-- 参加困難な日程 -->
+    <div class="section">
+      <div class="section-title">Step 3: 参加困難な日程（任意）</div>
+      <p style="margin-bottom: 1rem; font-size: 0.9rem; color: #666;">
+        あらかじめ参加が難しい日程がある場合は登録してください（出張、長期休暇など）
+      </p>
+      
+      <div class="unavailable-dates" id="unavailableDates">
+        <div class="date-input-group">
+          <input type="date" placeholder="開始日">
+          <span>〜</span>
+          <input type="date" placeholder="終了日">
+          <input type="text" placeholder="理由（任意）" style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+          <button onclick="removeDateRange(this)">削除</button>
+        </div>
+      </div>
+      <button class="add-date-button" onclick="addDateRange()">+ 日程を追加</button>
+    </div>
+
+    <!-- 補足コメント -->
+    <div class="section">
+      <div class="section-title">Step 4: 補足コメント（任意）</div>
+      <div class="comment-box">
+        <label>その他、スケジュールに関するご要望やご相談がありましたらご記入ください</label>
+        <textarea placeholder="例：週の前半が希望です、月末は業務が忙しくなる傾向があります、など"></textarea>
+      </div>
+    </div>
+
+    <!-- 入力内容サマリー -->
+    <div class="summary-section">
+      <div class="summary-title">📝 入力内容サマリー</div>
+      <div class="summary-content">
+        <strong>希望曜日：</strong> 火曜日、水曜日、木曜日<br>
+        <strong>特に希望する時間帯：</strong> 17:00-18:30、17:30-19:00<br>
+        <strong>参加可能な時間帯：</strong> 18:00-19:30、18:30-20:00、19:00-20:30<br>
+        <strong>参加困難な日程：</strong> 1件登録済み<br>
+      </div>
+    </div>
+
+    <!-- アクションボタン -->
+    <div class="action-buttons">
+      <button class="btn-secondary" onclick="saveDraft()">下書き保存</button>
+      <button class="btn-primary" onclick="submitAvailability()">登録内容を送信</button>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem; font-size: 0.9rem; color: #666;">
+      登録後も、日程調整確定前であれば変更可能です
+    </div>
+  </div>
+
+  <script>
+    let currentPreferenceMode = 'preferred';
+
+    function toggleWeekday(element, day) {
+      element.classList.toggle('selected');
+    }
+
+    function setPreferenceMode(mode) {
+      currentPreferenceMode = mode;
+      document.querySelectorAll('.preference-button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.closest('.preference-button').classList.add('active');
+    }
+
+    function toggleTimeSlot(element) {
+      if (currentPreferenceMode === 'preferred') {
+        if (element.classList.contains('preferred')) {
+          element.classList.remove('preferred');
+        } else {
+          element.classList.remove('selected');
+          element.classList.add('preferred');
+        }
+      } else {
+        if (element.classList.contains('selected')) {
+          element.classList.remove('selected');
+        } else {
+          element.classList.remove('preferred');
+          element.classList.add('selected');
+        }
+      }
+    }
+
+    function addDateRange() {
+      const container = document.getElementById('unavailableDates');
+      const newRange = document.createElement('div');
+      newRange.className = 'date-input-group';
+      newRange.innerHTML = `
+        <input type="date" placeholder="開始日">
+        <span>〜</span>
+        <input type="date" placeholder="終了日">
+        <input type="text" placeholder="理由（任意）" style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+        <button onclick="removeDateRange(this)">削除</button>
+      `;
+      container.appendChild(newRange);
+    }
+
+    function removeDateRange(button) {
+      button.closest('.date-input-group').remove();
+    }
+
+    function saveDraft() {
+      alert('下書きを保存しました。後ほど続きから入力できます。');
+    }
+
+    function submitAvailability() {
+      if (confirm('入力内容を送信してよろしいですか？\n送信後も調整確定前であれば変更可能です。')) {
+        alert('受講可能日時を登録しました。\n日程調整が完了次第、メールでお知らせいたします。');
+        // 実際にはサーバーにデータを送信
+      }
+    }
+  </script>
+</body>
+</html>
+

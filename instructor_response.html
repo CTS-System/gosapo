@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>GOSAPO - 講師日程回答</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; margin: 0; }
+    .header { background: #fff; border-bottom: 1px solid #ddd; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: bold; font-size: 1.2rem; color: #28a745; }
+    .user-info { color: #666; font-size: 0.95rem; }
+    .main { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+    .page-header { text-align: center; margin-bottom: 2rem; }
+    .page-title { font-size: 1.8rem; font-weight: bold; margin-bottom: 0.5rem; }
+    .page-subtitle { color: #666; font-size: 1rem; }
+    .section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .section-title { font-size: 1.15rem; font-weight: bold; margin-bottom: 1rem; color: #28a745; border-left: 4px solid #28a745; padding-left: 0.5rem; }
+    .info-box { background: #d4edda; border: 1px solid #c3e6cb; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+    .info-box-title { font-weight: bold; margin-bottom: 0.5rem; color: #155724; }
+    .info-box-content { font-size: 0.9rem; line-height: 1.5; color: #155724; }
+    .project-info { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+    .info-grid { display: grid; grid-template-columns: 150px 1fr; gap: 0.5rem; font-size: 0.9rem; }
+    .info-label { font-weight: 600; color: #666; }
+    .info-value { color: #333; }
+    .deadline-notice { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; text-align: center; }
+    .deadline-text { font-size: 1.1rem; font-weight: bold; color: #856404; }
+    .countdown { font-size: 1.5rem; color: #dc3545; margin-top: 0.5rem; }
+    .candidate-list { margin-bottom: 2rem; }
+    .candidate-item { border: 2px solid #e0e0e0; border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem; background: #fff; transition: all 0.2s ease; }
+    .candidate-item:hover { box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .candidate-item.responded { border-color: #28a745; background: #f8fff9; }
+    .candidate-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .candidate-title { font-size: 1.1rem; font-weight: bold; color: #007bff; }
+    .response-badge { padding: 0.3rem 0.7rem; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
+    .badge-pending { background: #e2e3e5; color: #383d41; }
+    .badge-ok { background: #d4edda; color: #155724; }
+    .badge-ng { background: #f8d7da; color: #721c24; }
+    .badge-conditional { background: #fff3cd; color: #856404; }
+    .candidate-details { margin-bottom: 1rem; }
+    .detail-row { display: grid; grid-template-columns: 120px 1fr; padding: 0.5rem 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
+    .detail-label { font-weight: 600; color: #666; }
+    .detail-value { color: #333; }
+    .response-section { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-top: 1rem; }
+    .response-buttons { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .response-button { flex: 1; padding: 1rem; border: 2px solid #e0e0e0; border-radius: 6px; background: #fff; cursor: pointer; text-align: center; font-weight: bold; transition: all 0.2s ease; }
+    .response-button:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .response-button.ok { border-color: #28a745; color: #28a745; }
+    .response-button.ok.selected { background: #28a745; color: #fff; }
+    .response-button.ng { border-color: #dc3545; color: #dc3545; }
+    .response-button.ng.selected { background: #dc3545; color: #fff; }
+    .response-button.conditional { border-color: #ffc107; color: #856404; }
+    .response-button.conditional.selected { background: #ffc107; color: #000; }
+    .conditional-inputs { display: none; margin-top: 1rem; }
+    .conditional-inputs.active { display: block; }
+    .time-adjustment { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+    .time-adjustment label { font-weight: 600; min-width: 100px; }
+    .time-adjustment input[type="time"] { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; }
+    .comment-area { margin-top: 1rem; }
+    .comment-area label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    .comment-area textarea { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 6px; resize: vertical; min-height: 80px; font-family: inherit; font-size: 0.9rem; }
+    .quick-response-templates { margin-bottom: 1rem; }
+    .quick-response-templates label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; }
+    .template-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .template-button { padding: 0.4rem 0.8rem; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 0.85rem; }
+    .template-button:hover { background: #f8f9fa; }
+    .bulk-actions { background: #e8f5e8; border: 1px solid #c3e6cb; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; }
+    .bulk-actions-title { font-weight: bold; margin-bottom: 1rem; color: #155724; }
+    .bulk-buttons { display: flex; gap: 1rem; }
+    .bulk-button { padding: 0.7rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s ease; }
+    .bulk-button.ok { background: #28a745; color: #fff; }
+    .bulk-button.ok:hover { background: #218838; }
+    .bulk-button.ng { background: #dc3545; color: #fff; }
+    .bulk-button.ng:hover { background: #c82333; }
+    .summary-section { background: #f8f9fa; border-radius: 6px; padding: 1rem; margin-bottom: 2rem; }
+    .summary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+    .stat-item { text-align: center; padding: 1rem; background: #fff; border-radius: 6px; }
+    .stat-number { font-size: 1.8rem; font-weight: bold; color: #007bff; }
+    .stat-label { font-size: 0.85rem; color: #666; margin-top: 0.3rem; }
+    .action-buttons { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; }
+    .btn-primary { background: #28a745; color: #fff; border: none; padding: 0.8rem 2rem; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+    .btn-primary:hover { background: #218838; }
+    .btn-secondary { background: #6c757d; color: #fff; border: none; padding: 0.8rem 2rem; border-radius: 6px; cursor: pointer; font-size: 1rem; }
+    .btn-secondary:hover { background: #545b62; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">GOSAPO 講師ポータル</div>
+    <div class="user-info">Jeremy McCarver | Logout</div>
+  </div>
+  
+  <div class="main">
+    <div class="page-header">
+      <div class="page-title">日程候補への可否回答</div>
+      <div class="page-subtitle">タツタ電線 2025年度英語研修</div>
+    </div>
+
+    <!-- 回答期限 -->
+    <div class="deadline-notice">
+      <div class="deadline-text">⏰ 回答期限: 2025年7月10日 23:59</div>
+      <div class="countdown">残り 3日 5時間</div>
+    </div>
+
+    <!-- プロジェクト情報 -->
+    <div class="section">
+      <div class="section-title">研修概要</div>
+      <div class="project-info">
+        <div class="info-grid">
+          <div class="info-label">クライアント</div>
+          <div class="info-value">タツタ電線株式会社</div>
+          
+          <div class="info-label">研修名</div>
+          <div class="info-value">2025年度 英語研修 (Basic 1)</div>
+          
+          <div class="info-label">期間</div>
+          <div class="info-value">2025年7月 〜 2026年4月（10ヶ月間）</div>
+          
+          <div class="info-label">総レッスン数</div>
+          <div class="info-value">40回</div>
+          
+          <div class="info-label">1回の時間</div>
+          <div class="info-value">90分</div>
+          
+          <div class="info-label">想定頻度</div>
+          <div class="info-value">週1回（火曜日 17:30-19:00を基本）</div>
+          
+          <div class="info-label">参加者数</div>
+          <div class="info-value">8名</div>
+          
+          <div class="info-label">実施形態</div>
+          <div class="info-value">オンライン・対面併用</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 重要なお知らせ -->
+    <div class="info-box">
+      <div class="info-box-title">📌 回答方法</div>
+      <div class="info-box-content">
+        <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+          <li>各候補日程に対して <strong>「OK」「NG」「条件付きOK」</strong> のいずれかを選択してください</li>
+          <li>条件付きOKの場合は、時間調整や条件をご記入ください</li>
+          <li>全日程にまとめて回答する場合は「一括回答」機能をご利用ください</li>
+          <li>一部のみ回答して保存することも可能です</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 進捗サマリー -->
+    <div class="summary-section">
+      <div class="summary-stats">
+        <div class="stat-item">
+          <div class="stat-number">12</div>
+          <div class="stat-label">候補日程数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" style="color: #28a745;">5</div>
+          <div class="stat-label">回答済み</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" style="color: #ffc107;">7</div>
+          <div class="stat-label">未回答</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">58%</div>
+          <div class="stat-label">進捗率</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 一括操作 -->
+    <div class="bulk-actions">
+      <div class="bulk-actions-title">🚀 一括回答機能</div>
+      <p style="font-size: 0.9rem; margin-bottom: 1rem; color: #155724;">
+        未回答の全日程に対して一括で回答できます
+      </p>
+      <div class="bulk-buttons">
+        <button class="bulk-button ok" onclick="bulkResponse('ok')">全て OK で回答</button>
+        <button class="bulk-button ng" onclick="bulkResponse('ng')">全て NG で回答</button>
+      </div>
+    </div>
+
+    <!-- 候補日程リスト -->
+    <div class="section">
+      <div class="section-title">候補日程一覧</div>
+      
+      <div class="candidate-list">
+        <!-- 候補1 - 回答済み -->
+        <div class="candidate-item responded">
+          <div class="candidate-header">
+            <div class="candidate-title">第1回レッスン</div>
+            <span class="response-badge badge-ok">✓ OK</span>
+          </div>
+          <div class="candidate-details">
+            <div class="detail-row">
+              <div class="detail-label">日付</div>
+              <div class="detail-value">2025年7月8日（火）</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">時間</div>
+              <div class="detail-value">17:30 - 19:00 (90分)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">実施形態</div>
+              <div class="detail-value">オンライン (Zoom)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">回答日時</div>
+              <div class="detail-value">2025年7月5日 10:30</div>
+            </div>
+          </div>
+          <button class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="editResponse(this)">回答を変更</button>
+        </div>
+
+        <!-- 候補2 - 回答済み -->
+        <div class="candidate-item responded">
+          <div class="candidate-header">
+            <div class="candidate-title">第2回レッスン</div>
+            <span class="response-badge badge-ok">✓ OK</span>
+          </div>
+          <div class="candidate-details">
+            <div class="detail-row">
+              <div class="detail-label">日付</div>
+              <div class="detail-value">2025年7月15日（火）</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">時間</div>
+              <div class="detail-value">17:30 - 19:00 (90分)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">実施形態</div>
+              <div class="detail-value">オンライン (Zoom)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">回答日時</div>
+              <div class="detail-value">2025年7月5日 10:30</div>
+            </div>
+          </div>
+          <button class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="editResponse(this)">回答を変更</button>
+        </div>
+
+        <!-- 候補3 - 未回答 -->
+        <div class="candidate-item">
+          <div class="candidate-header">
+            <div class="candidate-title">第3回レッスン</div>
+            <span class="response-badge badge-pending">未回答</span>
+          </div>
+          <div class="candidate-details">
+            <div class="detail-row">
+              <div class="detail-label">日付</div>
+              <div class="detail-value">2025年7月22日（火）</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">時間</div>
+              <div class="detail-value">17:30 - 19:00 (90分)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">実施形態</div>
+              <div class="detail-value">対面（タツタ電線本社）</div>
+            </div>
+          </div>
+          
+          <div class="response-section">
+            <div class="response-buttons">
+              <div class="response-button ok" onclick="selectResponse(this, 'ok')">
+                ✓ OK<br><span style="font-size: 0.8rem; font-weight: normal;">対応可能</span>
+              </div>
+              <div class="response-button conditional" onclick="selectResponse(this, 'conditional')">
+                △ 条件付きOK<br><span style="font-size: 0.8rem; font-weight: normal;">時間調整等</span>
+              </div>
+              <div class="response-button ng" onclick="selectResponse(this, 'ng')">
+                × NG<br><span style="font-size: 0.8rem; font-weight: normal;">対応不可</span>
+              </div>
+            </div>
+            
+            <div class="conditional-inputs">
+              <div class="time-adjustment">
+                <label>希望開始時刻:</label>
+                <input type="time" value="17:30">
+                <span>-</span>
+                <input type="time" value="19:00">
+              </div>
+              <div class="comment-area">
+                <label>条件・コメント</label>
+                <div class="quick-response-templates">
+                  <label>よく使うテンプレート:</label>
+                  <div class="template-buttons">
+                    <button class="template-button" onclick="insertTemplate(this, '17:45開始であれば可能です')">17:45開始であれば可能</button>
+                    <button class="template-button" onclick="insertTemplate(this, 'オンライン形式であれば可能です')">オンライン形式であれば可能</button>
+                    <button class="template-button" onclick="insertTemplate(this, '他の予定と重複しているため調整が必要です')">他の予定と重複</button>
+                  </div>
+                </div>
+                <textarea placeholder="条件や理由をご記入ください"></textarea>
+              </div>
+            </div>
+
+            <div class="comment-area" style="display: none;">
+              <label>NG理由・コメント</label>
+              <div class="quick-response-templates">
+                <label>よく使うテンプレート:</label>
+                <div class="template-buttons">
+                  <button class="template-button" onclick="insertTemplate(this, '他の予定と重複しています')">他の予定と重複</button>
+                  <button class="template-button" onclick="insertTemplate(this, '出張予定があります')">出張予定</button>
+                  <button class="template-button" onclick="insertTemplate(this, '休暇取得予定です')">休暇取得予定</button>
+                </div>
+              </div>
+              <textarea placeholder="理由をご記入ください"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 候補4 - 未回答 -->
+        <div class="candidate-item">
+          <div class="candidate-header">
+            <div class="candidate-title">第4回レッスン</div>
+            <span class="response-badge badge-pending">未回答</span>
+          </div>
+          <div class="candidate-details">
+            <div class="detail-row">
+              <div class="detail-label">日付</div>
+              <div class="detail-value">2025年7月29日（火）</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">時間</div>
+              <div class="detail-value">17:30 - 19:00 (90分)</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">実施形態</div>
+              <div class="detail-value">オンライン (Zoom)</div>
+            </div>
+          </div>
+          
+          <div class="response-section">
+            <div class="response-buttons">
+              <div class="response-button ok" onclick="selectResponse(this, 'ok')">
+                ✓ OK<br><span style="font-size: 0.8rem; font-weight: normal;">対応可能</span>
+              </div>
+              <div class="response-button conditional" onclick="selectResponse(this, 'conditional')">
+                △ 条件付きOK<br><span style="font-size: 0.8rem; font-weight: normal;">時間調整等</span>
+              </div>
+              <div class="response-button ng" onclick="selectResponse(this, 'ng')">
+                × NG<br><span style="font-size: 0.8rem; font-weight: normal;">対応不可</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- さらに候補が続く... -->
+      </div>
+    </div>
+
+    <!-- アクションボタン -->
+    <div class="action-buttons">
+      <button class="btn-secondary" onclick="saveDraft()">下書き保存</button>
+      <button class="btn-primary" onclick="submitResponses()">回答を送信</button>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem; font-size: 0.9rem; color: #666;">
+      途中保存可能です。全ての回答が完了してから送信してください。
+    </div>
+  </div>
+
+  <script>
+    function selectResponse(element, type) {
+      const parent = element.closest('.response-section');
+      const buttons = parent.querySelectorAll('.response-button');
+      const conditionalInputs = parent.querySelector('.conditional-inputs');
+      const ngComment = parent.querySelectorAll('.comment-area')[1];
+      
+      buttons.forEach(btn => btn.classList.remove('selected'));
+      element.classList.add('selected');
+      
+      if (conditionalInputs) {
+        if (type === 'conditional') {
+          conditionalInputs.classList.add('active');
+          if (ngComment) ngComment.style.display = 'none';
+        } else if (type === 'ng') {
+          conditionalInputs.classList.remove('active');
+          if (ngComment) ngComment.style.display = 'block';
+        } else {
+          conditionalInputs.classList.remove('active');
+          if (ngComment) ngComment.style.display = 'none';
+        }
+      }
+    }
+
+    function insertTemplate(button, text) {
+      const textarea = button.closest('.comment-area').querySelector('textarea');
+      textarea.value = text;
+    }
+
+    function bulkResponse(type) {
+      const message = type === 'ok' 
+        ? '未回答の全日程を「OK」で回答しますか？'
+        : '未回答の全日程を「NG」で回答しますか？';
+      
+      if (confirm(message)) {
+        alert(`全ての未回答日程を「${type === 'ok' ? 'OK' : 'NG'}」で回答しました。`);
+        // 実際には各候補に回答を適用
+      }
+    }
+
+    function editResponse(button) {
+      if (confirm('この日程の回答を変更しますか？')) {
+        const item = button.closest('.candidate-item');
+        item.classList.remove('responded');
+        item.querySelector('.response-badge').textContent = '未回答';
+        item.querySelector('.response-badge').className = 'response-badge badge-pending';
+      }
+    }
+
+    function saveDraft() {
+      alert('下書きを保存しました。後ほど続きから回答できます。');
+    }
+
+    function submitResponses() {
+      const pendingCount = document.querySelectorAll('.badge-pending').length;
+      
+      if (pendingCount > 0) {
+        if (confirm(`まだ${pendingCount}件の未回答があります。\nこのまま送信してもよろしいですか？`)) {
+          alert('回答を送信しました。\nありがとうございました。');
+          // 実際にはサーバーにデータを送信
+        }
+      } else {
+        if (confirm('全ての回答を送信してよろしいですか？')) {
+          alert('回答を送信しました。\nありがとうございました。');
+          // 実際にはサーバーにデータを送信
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+
